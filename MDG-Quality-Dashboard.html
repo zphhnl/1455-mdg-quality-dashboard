@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主数据质量看板</title>
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        
+        body {
+            background-color: #030e1d;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            width: 100%;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 36px;
+            background: linear-gradient(to right, #1a6fd6, #21c6d8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(33, 198, 216, 0.5);
+        }
+        
+        .header p {
+            font-size: 16px;
+            color: #8eb7f5;
+        }
+        
+        .stats-cards {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .card {
+            background: rgba(6, 28, 58, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            width: 19%;
+            min-width: 200px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(0, 120, 255, 0.2);
+            border: 1px solid rgba(32, 130, 240, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 25px rgba(0, 120, 255, 0.4);
+        }
+        
+        .card-title {
+            font-size: 18px;
+            color: #4fc3f7;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .card-title i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .hr i { background: #ff6b6b; }
+        .finance i { background: #4ecdc4; }
+        .customer i { background: #ffe66d; }
+        .site i { background: #1a936f; }
+        .material i { background: #9b5de5; }
+        
+        .card-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #1a6fd6, #21c6d8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .card-label {
+            font-size: 14px;
+            color: #8eb7f5;
+            margin-bottom: 15px;
+        }
+        
+        .card-label.clickable {
+            position: relative;
+            padding-right: 20px;
+            cursor: pointer;
+        }
+        
+        .card-label.clickable:hover {
+            color: #32eb60fa;
+        }
+        
+        .card-label.clickable::after {
+            content: '🔍';
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            opacity: 0.7;
+        }
+        
+        .quality-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+        
+        .quality-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        
+        .quality-good { background: #1a936f; }
+        .quality-medium { background: #ffe66d; }
+        .quality-poor { background: #ff6b6b; }
+        
+        .quality-text {
+            font-size: 12px;
+            color: #8eb7f5;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .charts-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        
+        .chart-container {
+            background: rgba(6, 28, 58, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            width: 49%;
+            box-shadow: 0 0 20px rgba(0, 120, 255, 0.2);
+            border: 1px solid rgba(32, 130, 240, 0.3);
+        }
+        
+        .chart-title {
+            font-size: 18px;
+            color: #4fc3f7;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .chart-title i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background: #21c6d8;
+        }
+        
+        .chart {
+            height: 300px;
+            width: 100%;
+        }
+        
+        /* 表格样式 */
+        .table-container {
+            background: rgba(6, 28, 58, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 0px;
+            box-shadow: 0 0 20px rgba(0, 120, 255, 0.2);
+            border: 1px solid rgba(32, 130, 240, 0.3);
+            width: 49%;
+        }
+        
+        .table-title {
+            font-size: 18px;
+            color: #4fc3f7;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .table-title i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background: #21c6d8;
+        }
+        
+        .quality-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        
+        .quality-table th {
+            background: rgba(32, 130, 240, 0.3);
+            color: #4fc3f7;
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .quality-table td {
+            padding: 10px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+        
+        .quality-table tr:nth-child(even) {
+            background: rgba(10, 40, 80, 0.3);
+        }
+        
+        .quality-table tr:hover {
+            background: rgba(32, 130, 240, 0.2);
+        }
+        
+        .data-type {
+            font-weight: bold;
+            color: #4fc3f7;
+        }
+        
+        .issue-count {
+            color: #ff6b6b;
+            font-weight: bold;
+        }
+        
+        .percentage {
+            color: #ffe66d;
+            font-weight: bold;
+        }
+        
+        .issues-container {
+            background: rgba(6, 28, 58, 0.8);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(0, 120, 255, 0.2);
+            border: 1px solid rgba(32, 130, 240, 0.3);
+        }
+        
+        .issues-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .issues-title {
+            font-size: 18px;
+            color: #4fc3f7;
+            display: flex;
+            align-items: center;
+        }
+        
+        .issues-title i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background: #21c6d8;
+        }
+        
+        .filter-options {
+            display: flex;
+        }
+        
+        .filter-btn {
+            background: rgba(32, 130, 240, 0.2);
+            border: 1px solid rgba(32, 130, 240, 0.5);
+            color: #8eb7f5;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-left: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .filter-btn.active {
+            background: rgba(32, 130, 240, 0.6);
+            color: #fff;
+        }
+        
+        .issues-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .issue-item {
+            background: rgba(10, 40, 80, 0.5);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #1a6fd6;
+            transition: all 0.3s ease;
+        }
+        
+        .issue-item:hover {
+            background: rgba(10, 40, 80, 0.8);
+            transform: translateX(5px);
+        }
+        
+        .issue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .issue-domain {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .domain-hr { background: rgba(255, 107, 107, 0.2); color: #ff6b6b; }
+        .domain-finance { background: rgba(78, 205, 196, 0.2); color: #4ecdc4; }
+        .domain-customer { background: rgba(255, 230, 109, 0.2); color: #ffe66d; }
+        .domain-site { background: rgba(26, 147, 111, 0.2); color: #1a936f; }
+        .domain-material { background: rgba(155, 93, 229, 0.2); color: #9b5de5; }
+        
+        .issue-severity {
+            font-size: 12px;
+            padding: 3px 10px;
+            border-radius: 12px;
+        }
+        
+        .severity-high { background: rgba(255, 107, 107, 0.3); color: #ff6b6b; }
+        .severity-medium { background: rgba(255, 230, 109, 0.3); color: #ffe66d; }
+        .severity-low { background: rgba(78, 205, 196, 0.3); color: #4ecdc4; }
+        
+        .issue-title {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #e6f7ff;
+        }
+        
+        .issue-desc {
+            font-size: 14px;
+            color: #8eb7f5;
+            margin-bottom: 10px;
+        }
+        
+        .issue-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #6a93c9;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #6a93c9;
+            font-size: 14px;
+            border-top: 1px solid rgba(32, 130, 240, 0.2);
+        }
+        
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(3, 14, 29, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: rgba(6, 28, 58, 0.95);
+            border-radius: 10px;
+            padding: 25px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            box-shadow: 0 0 30px rgba(0, 120, 255, 0.3);
+            border: 1px solid rgba(32, 130, 240, 0.5);
+            position: relative;
+            overflow: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(32, 130, 240, 0.3);
+            padding-bottom: 15px;
+        }
+        
+        .modal-title {
+            font-size: 20px;
+            color: #4fc3f7;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            color: #8eb7f5;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .close-btn:hover {
+            color: #ff6b6b;
+        }
+        
+        /* 模态框内容分区样式 */
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+        
+        .detail-section, .chart-section {
+            background: rgba(10, 40, 80, 0.5);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid rgba(32, 130, 240, 0.3);
+        }
+        
+        .section-title {
+            font-size: 18px;
+            color: #4fc3f7;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section-title i {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 10px;
+            background: #21c6d8;
+        }
+        
+        .detail-content {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .detail-item-row {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .detail-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        /* 文字颜色样式 */
+        .text-blue {
+            color: #4fc3f7; /* 蓝色 */
+        }
+        
+        .text-red {
+            color: #ff6b6b; /* 红色 */
+        }
+        
+        .text-green {
+            color: #1a936f; /* 绿色 */
+        }
+        
+        .detail-value {
+            font-size: 16px;
+            color: #fff;
+        }
+        
+        .detail-value.description {
+            line-height: 1.5;
+            padding: 20px;
+            background: rgba(6, 28, 58, 0.5);
+            border-radius: 2px;
+            border: 1px solid rgba(32, 130, 240, 0.2);
+        }
+        
+        .modal-chart {
+            height: 400px;
+            width: 100%;
+        }
+        
+        @media (max-width: 1200px) {
+            .card {
+                width: 32%;
+            }
+            
+            .charts-row {
+                flex-direction: column;
+            }
+            
+            .chart-container, .table-container {
+                width: 100%;
+                margin-bottom: 15px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .card {
+                width: 48%;
+            }
+            
+            .quality-table {
+                font-size: 12px;
+            }
+            
+            .quality-table th, 
+            .quality-table td {
+                padding: 8px 10px;
+            }
+            
+            .modal-content {
+                width: 95%;
+                padding: 15px;
+            }
+            
+            .modal-chart {
+                height: 300px;
+            }
+            
+            .detail-item-row {
+                flex-direction: column;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .card {
+                width: 100%;
+            }
+            
+            .stats-cards {
+                flex-direction: column;
+            }
+            
+            .quality-table {
+                display: block;
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>主数据质量看板</h1>
+            <p>全面监控各主数据域数据质量与问题分析</p>
+        </div>
+        
+        <div class="stats-cards">
+            <div class="card hr">
+                <div class="card-title"><i></i>人资域</div>
+                <div class="card-title">-&nbsp;&nbsp;外部人员主数据</div>
+                <div class="card-value">138,186</div>
+                <div class="card-label clickable" data-issue="external_person_department">部门为空-问题占比（76.26%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-good" style="width: 76.26%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+
+                <div class="card-label clickable" data-issue="external_person_id">身份证号不准确-问题占比（2.23%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-good" style="width: 2.23%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+            </div>
+            
+            <div class="card finance">
+                <div class="card-title"><i></i>财务域</div>
+                <div class="card-title">-&nbsp;&nbsp;银行账户主数据</div>
+                <div class="card-value">15,014</div>
+                <div class="card-label clickable" data-issue="bank_account_ledger">总分类账账目为空-问题占比（62.54%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-medium" style="width: 62.54%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+            </div>
+            
+            <div class="card customer">
+                <div class="card-title"><i></i>客商域</div>
+                <div class="card-title">-&nbsp;&nbsp;客商主数据</div>
+                <div class="card-value">574,504</div>
+                <div class="card-label clickable" data-issue="customer_business_partner">内部单位的业务伙伴为空-问题占比（0.69%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-medium" style="width: 0.69%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+            </div>
+            
+            <div class="card site">
+                <div class="card-title"><i></i>生产域</div>
+                <div class="card-title">-&nbsp;&nbsp;场/厂站主数据</div>
+                <div class="card-value">4,005</div>
+                <div class="card-label clickable" data-issue="site_organization">所属组织无效-问题占比（6.17%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-good" style="width: 6.17%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+
+                <div class="card-label clickable" data-issue="site_project_code">基建项目编码为空-问题占比（79.78%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-good" style="width: 79.78%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+            </div>
+            
+            <div class="card material">
+                <div class="card-title"><i></i>物料域</div>
+                <div class="card-title">-&nbsp;&nbsp;物料主数据</div>
+                <div class="card-value">946,452</div>
+                <div class="card-label clickable" data-issue="material_required_fields">必填字段为空-问题占比（12.62%）</div>
+                <div class="quality-bar">
+                    <div class="quality-fill quality-poor" style="width: 12.62%"></div>
+                </div>
+                <div class="quality-text">
+                </div>
+            </div>
+        </div>
+        
+        <div class="charts-row">
+            <!-- 质量问题概览表格 -->
+            <div class="table-container">
+                <div class="table-title"><i></i>质量问题概览</div>
+                <table class="quality-table">
+                    <thead>
+                        <tr>
+                            <th>序号</th>
+                            <th>主数据类型</th>
+                            <th>总记录数（条）</th>
+                            <th>存在问题</th>
+                            <th>问题数量（条）</th>
+                            <th>问题数量占比</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td rowspan="2">1</td>
+                            <td rowspan="2" class="data-type">外部人员主数据</td>
+                            <td rowspan="2">138,186</td>
+                            <td>部门为空</td>
+                            <td class="issue-count">105,375</td>
+                            <td class="percentage">76.26%</td>
+                        </tr>
+                        <tr>
+                            <td>外部人员身份证号不准确</td>
+                            <td class="issue-count">3,084</td>
+                            <td class="percentage">2.23%</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td class="data-type">银行账户主数据</td>
+                            <td>15,014</td>
+                            <td>总分类账账目为空</td>
+                            <td class="issue-count">9,390</td>
+                            <td class="percentage">62.54%</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td class="data-type">客商主数据</td>
+                            <td>574,504</td>
+                            <td>内部单位的业务伙伴为空</td>
+                            <td class="issue-count">3,958</td>
+                            <td class="percentage">0.69%</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td class="data-type">物料主数据</td>
+                            <td>946,452</td>
+                            <td>必填字段为空</td>
+                            <td class="issue-count">119,400</td>
+                            <td class="percentage">12.62%</td>
+                        </tr>
+                        <tr>
+                            <td rowspan="2">5</td>
+                            <td rowspan="2" class="data-type">场/厂站主数据</td>
+                            <td rowspan="2">4,005</td>
+                            <td>所属组织无效</td>
+                            <td class="issue-count">247</td>
+                            <td class="percentage">6.17%</td>
+                        </tr>
+                        <tr>
+                            <td>基建项目编码为空</td>
+                            <td class="issue-count">3,195</td>
+                            <td class="percentage">79.78%</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 数据质量问题分布图 -->
+            <div class="chart-container">
+                <div class="chart-title"><i></i>数据质量问题分布</div>
+                <div id="issueChart" class="chart"></div>
+            </div>
+        </div>
+        
+        <div class="issues-container">
+            <div class="issues-header">
+                <div class="issues-title"><i></i>质量问题详情</div>
+                <div class="filter-options">
+                    <div class="filter-btn active" data-filter="all">全部</div>
+                    <div class="filter-btn" data-filter="hr">人资</div>
+                    <div class="filter-btn" data-filter="finance">财务</div>
+                    <div class="filter-btn" data-filter="customer">客商</div>
+                    <div class="filter-btn" data-filter="site">场站</div>
+                    <div class="filter-btn" data-filter="material">物料</div>
+                </div>
+            </div>
+            
+            <div class="issues-list" id="issuesList">
+                <!-- 问题列表将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="footer">
+            主数据质量看板 &copy; 2025 | 最后更新: <span id="updateTime"></span>
+        </div>
+    </div>
+
+    <!-- 模态框 -->
+    <div id="companyModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">问题详情分析</h2>
+                <button class="close-btn" id="closeModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <div class="section-title"><i></i>质量问题详情</div>
+                    <div class="detail-content" id="issueDetail">
+                        <!-- 问题详情将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                <div class="chart-section" id="chartSection">
+                    <div class="section-title"><i></i>问题归属公司TOP10</div>
+                    <div id="companyChart" class="modal-chart"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 设置更新时间
+        document.getElementById('updateTime').textContent = new Date().toLocaleString('zh-CN');
+        
+        // 初始化图表
+        const issueChart = echarts.init(document.getElementById('issueChart'));
+        
+        // 质量问题分布图表配置
+        const issueOption = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{a} <br/>{b}: {c} ({d}%)'
+            },
+            legend: {
+                orient: 'vertical',
+                right: 10,
+                top: 'center',
+                textStyle: {
+                    color: '#8eb7f5'
+                }
+            },
+            series: [
+                {
+                    name: '质量问题',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    avoidLabelOverlap: true,
+                    itemStyle: {
+                        borderColor: '#030e1d',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        position: 'outside',
+                        formatter: '{d}%',
+                        color: '#8eb7f5',
+                        fontSize: 12,
+                        fontWeight: 'bold',
+                        align: 'center',
+                        backgroundColor: 'rgba(6, 28, 58, 0.7)',
+                        borderColor: 'rgba(32, 130, 240, 0.5)',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        padding: [5, 8],
+                        rich: {
+                            b: {
+                                fontSize: 12,
+                                lineHeight: 20
+                            },
+                            d: {
+                                fontSize: 14,
+                                lineHeight: 20,
+                                color: '#21c6d8'
+                            }
+                        }
+                    },
+                    labelLine: {
+                        show: true,
+                        length: 30,
+                        length2: 25,
+                        smooth: 0.2,
+                        lineStyle: {
+                            color: 'rgba(32, 130, 240, 0.5)',
+                            width: 1
+                        }
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: '14',
+                            fontWeight: 'bold',
+                            color: '#fff'
+                        }
+                    },
+                    data: [
+                        { value: 2, name: '人资' },
+                        { value: 1, name: '财务' },
+                        { value: 1, name: '客商' },
+                        { value: 2, name: '场站' },
+                        { value: 1, name: '物料' }
+                    ],
+                    color: ['#ff6b6b', '#4ecdc4', '#ffe66d', '#1a936f', '#9b5de5']
+                }
+            ]
+        };
+        
+        // 渲染图表
+        issueChart.setOption(issueOption);
+        
+        // 窗口大小变化时重绘图表
+        window.addEventListener('resize', function() {
+            issueChart.resize();
+        });
+        
+        // 质量问题数据
+        const issuesData = [
+            {
+                domain: 'hr',
+                domainName: '人资',
+                severity: 'medium',
+                title: '外部人员主数据-部门为空',
+                description: '源自工业互联网+安全生产平台外部人员主数据存在用人部门字段为空的情况。当前外部人员主数据记录总量为138,186条，缺失部门的外部人员记录量为105,375条，占比76.3%。',
+                records: 105375,
+                date: '2025-09-20',
+                owner: '源头系统:MDG系统+工业互联网+安全生产平台&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:人资部',
+                issueKey: 'external_person_department'
+            },
+            {
+                domain: 'hr',
+                domainName: '人资',
+                severity: 'low',
+                title: '外部人员主数据-外部人员身份证号不准确',
+                description: '当前MDG系统对外部人员主数据身份证号字段数据开展校验（依据GB11643-1999中关于公民身份号码的规定），发现存量外部人员主数据中，存在身份证号字段所填数据不满足国标规定的情况。当前外部人员主数据记录总量为138,186条，身份证号存在问题记录量为3,084条，占比2.2%。',
+                records: 3084,
+                date: '2025-09-20',
+                owner: '源头系统:MDG系统+工业互联网+安全生产平台&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:人资部',
+                issueKey: 'external_person_id'
+            },
+            {
+                domain: 'finance',
+                domainName: '财务',
+                severity: 'high',
+                title: '银行账户主数据-总分类账账目为空',
+                description: '按照当前银行账户主数据标准，要求总分类账账目字段必填，总分类账账目字段用于将银行账户链接到会计科目中的一个特定科目，是后续财务自动过账和资金流向追踪等的基础。当前银行账户主数据记录总量为15,014条，总分类账账目为空的记录总数为9,390条，占比62.5%。',
+                records: 9390,
+                date: '2025-09-20',
+                owner: '源头系统:司库系统&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:财务部',
+                issueKey: 'bank_account_ledger'
+            },
+            {
+                domain: 'customer',
+                domainName: '客商',
+                severity: 'high',
+                title: '客商主数据-内部单位的业务伙伴为空',
+                description: '按照客商主数据标准，集团公司内部单位作为内部客商的，要求业务伙伴字段必填，否则会影响后续财务共享系统合并报表的合并范围。当前标记为集团内部单位的记录量为3,958条，但其中业务伙伴字段为空233条，占比5.9%。',
+                records: 233,
+                date: '2025-09-20',
+                owner: '源头系统:MDG系统&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:经营部',
+                issueKey: 'customer_business_partner'
+            },
+            {
+                domain: 'site',
+                domainName: '场站',
+                severity: 'medium',
+                title: '场/厂站主数据-所属组织无效',
+                description: '随着集团公司压降组织机构，场/厂站主数据出现场站所属组织无效（所属组织已经不在人资组织机构主数据中）。当前场/厂站主数据记录总量为4,005条，所属组织无效的数据记录数为247条，占比6.2%。',
+                records: 247,
+                date: '2025-09-20',
+                owner: '源头系统:综合统计系统&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:核能部+基础产业部+战新产业部',
+                issueKey: 'site_organization'
+            },
+            {
+                domain: 'site',
+                domainName: '场站',
+                severity: 'medium',
+                title: '场/厂站主数据-基建项目编码为空',
+                description: '按照场/厂站主数据标准，要求必须填写场/厂站的基建项目编码，当前存在部分场/厂站数据对应的项目信息为空。当前场/厂站主数据记录总量为4,005条，基建项目编码为空的数据记录数为3,195条，占比79.8%。',
+                records: 3195,
+                date: '2025-09-20',
+                owner: '源头系统:综合统计系统&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:核能部+基础产业部+战新产业部',
+                issueKey: 'site_project_code'
+            },
+            {
+                domain: 'material',
+                domainName: '物料',
+                severity: 'high',
+                title: '物料主数据-必填字段为空',
+                description: '物料主数据维护依赖物料分类模版，当前存在11,002个物料分类模版，随着物料模版调整（如增加了新的必填项），存量物料在新模版发布后会出现物料主数据必填字段为空的情况。当前物料主数据记录总量为946,452条，必填字段为空的物料记录量为119,400条，占比12.5%。',
+                records: 119400,
+                date: '2025-09-20',
+                owner: '源头系统:MDG系统&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;归口管理部门:经营部',
+                issueKey: 'material_required_fields'
+            }
+        ];
+        
+        // 问题归属公司数据
+        const companyData = {
+            external_person_department: {
+                title: '外部人员部门为空 - 问题归属公司TOP10',
+                companies: [
+                    { name: '广西公司', count: 4077 },
+                    { name: '新疆能源化工', count: 4908 },
+                    { name: '东北公司', count: 5529 },
+                    { name: '铝电公司', count: 6669 },
+                    { name: '黄河公司', count: 6669 },
+                    { name: '贵州金元', count: 7238 },
+                    { name: '吉电股份', count: 8445 },
+                    { name: '江苏公司', count: 8941 },
+                    { name: '电投国际(上海电力)', count: 9126 },
+                    { name: '内蒙古公司', count: 14077 }
+                ]
+            },
+            external_person_id: {
+                title: '外部人员身份证号不准确 - 问题归属公司TOP10',
+                companies: [
+                    { name: '中国电力', count: 81 },
+                    { name: '江西公司', count: 85 },
+                    { name: '广西公司', count: 85 },
+                    { name: '电投国际(上海电力)', count: 112 },
+                    { name: '河南公司', count: 184 },
+                    { name: '黄河公司', count: 231 },
+                    { name: '江苏公司', count: 246 },
+                    { name: '铝电公司', count: 285 },
+                    { name: '吉电股份', count: 416 },
+                    { name: '内蒙古公司', count: 685 }
+                ]
+            },
+            bank_account_ledger: {
+                title: '银行账户总分类账账目为空 - 问题归属公司TOP10',
+                companies: [
+                    { name: '河南公司', count: 287 },
+                    { name: '河北公司', count: 290 },
+                    { name: '江苏公司', count: 323 },
+                    { name: '国能生物', count: 357 },
+                    { name: '黄河公司', count: 390 },
+                    { name: '新疆能源化工', count: 429 },
+                    { name: '北京公司', count: 430 },
+                    { name: '贵州金元', count: 516 },
+                    { name: '电投国际(上海电力)', count: 624 },
+                    { name: '吉电股份', count: 762 }
+                ]
+            },
+            site_project_code: {
+                title: '场/厂站基建项目编码为空 - 问题归属公司TOP10',
+                companies: [
+                    { name: '黄河公司', count: 92 },
+                    { name: '东北公司', count: 103 },
+                    { name: '贵州金元', count: 124 },
+                    { name: '海南公司', count: 134 },
+                    { name: '新疆能源化工', count: 139 },
+                    { name: '五凌电力', count: 161 },
+                    { name: '北京公司', count: 174 },
+                    { name: '电投国际(上海电力)', count: 181 },
+                    { name: '吉电股份', count: 238 },
+                    { name: '浙江公司', count: 441 }
+                ]
+            }
+        };
+        
+        // 渲染问题列表
+        function renderIssuesList(filter = 'all') {
+            const issuesList = document.getElementById('issuesList');
+            issuesList.innerHTML = '';
+            
+            const filteredIssues = filter === 'all' 
+                ? issuesData 
+                : issuesData.filter(issue => issue.domain === filter);
+            
+            filteredIssues.forEach(issue => {
+                const issueItem = document.createElement('div');
+                issueItem.className = 'issue-item';
+                
+                issueItem.innerHTML = `
+                    <div class="issue-header">
+                        <span class="issue-domain domain-${issue.domain}">${issue.domainName}</span>
+                        <span class="issue-severity severity-${issue.severity}">${getSeverityText(issue.severity)}</span>
+                    </div>
+                    <div class="issue-title">${issue.title}</div>
+                    <div class="issue-desc">${issue.description}</div>
+                    <div class="issue-meta">
+                        <span>影响记录: ${issue.records}条</span>
+                        <span>${issue.owner}</span>
+                        <span>发现时间: ${issue.date}</span>
+                    </div>
+                `;
+                
+                issuesList.appendChild(issueItem);
+            });
+        }
+        
+        // 获取严重程度文本
+        function getSeverityText(severity) {
+            switch(severity) {
+                case 'high': return '严重';
+                case 'medium': return '中等';
+                case 'low': return '一般';
+                default: return '未知';
+            }
+        }
+        
+        // 初始渲染问题列表
+        renderIssuesList();
+        
+        // 筛选按钮事件
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const filter = this.getAttribute('data-filter');
+                renderIssuesList(filter);
+            });
+        });
+        
+        // 模态框功能
+        const modal = document.getElementById('companyModal');
+        const closeModal = document.getElementById('closeModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const issueDetail = document.getElementById('issueDetail');
+        const chartSection = document.getElementById('chartSection');
+        let companyChart = null;
+
+        // 点击问题标签打开模态框
+        document.querySelectorAll('.card-label.clickable').forEach(label => {
+            label.addEventListener('click', function() {
+                const issueKey = this.getAttribute('data-issue');
+                const issueData = issuesData.find(issue => issue.issueKey === issueKey);
+                const companyChartData = companyData[issueKey];
+                
+                if (issueData) {
+                    modalTitle.textContent = issueData.title;
+                    modal.style.display = 'flex';
+                    
+                    // 填充问题详情
+                    fillIssueDetail(issueData);
+                    
+                    // 判断是否有公司统计数据
+                    if (companyChartData) {
+                        // 有统计数据，显示柱状图部分
+                        chartSection.style.display = 'block';
+                        // 确保DOM更新后再初始化图表
+                        setTimeout(() => {
+                            initCompanyChart(companyChartData.companies, companyChartData.title);
+                        }, 50);
+                    } else {
+                        // 没有统计数据，隐藏柱状图部分
+                        chartSection.style.display = 'none';
+                    }
+                }
+            });
+        });
+
+        // 填充问题详情
+        function fillIssueDetail(issue) {
+            issueDetail.innerHTML = `
+                <div class="detail-item">
+                    <div class="detail-value description">${issue.description}</div>
+                </div>
+                <div class="detail-item-row">
+                    <div class="detail-group">
+                        <div class="detail-value">${highlightText('源头系统 - ', '源头系统 - ', 'text-blue')}${extractSourceSystem(issue.owner)}</div>
+                    </div>
+                    <div class="detail-group">
+                        <div class="detail-value">${highlightText('归口管理部门 - ', '归口管理部门 - ', 'text-blue')}${extractManagementDept(issue.owner)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 辅助函数：高亮文本中的特定文字
+        function highlightText(text, target, className) {
+            if (!text || !target) return text;
+            const regex = new RegExp(`(${target})`, 'g');
+            return text.replace(regex, `<span class="${className}">$1</span>`);
+        }
+        
+        // 辅助函数：提取源头系统
+        function extractSourceSystem(owner) {
+            const match = owner.match(/源头系统:([^&]+)/);
+            return match ? match[1].trim() : '未知系统';
+        }
+        
+        // 辅助函数：提取归口管理部门
+        function extractManagementDept(owner) {
+            const match = owner.match(/归口管理部门:([^&]+)/);
+            return match ? match[1].trim() : '未知部门';
+        }
+
+        // 初始化公司图表
+        function initCompanyChart(companies, title) {
+            // 如果图表已存在，先销毁
+            if (companyChart) {
+                companyChart.dispose();
+            }
+            
+            // 重新初始化图表
+            companyChart = echarts.init(document.getElementById('companyChart'));
+            
+            // 对数据进行排序，从少到多
+            const sortedCompanies = [...companies].sort((a, b) => a.count - b.count);
+            
+            const option = {
+                title: {
+                    text: title,
+                    left: 'center',
+                    textStyle: {
+                        color: '#8eb7f5',
+                        fontSize: 16
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: {
+                        type: 'shadow'
+                    },
+                    formatter: '{b}: {c} 条'
+                },
+                grid: {
+                    left: '15%',
+                    right: '5%',
+                    bottom: '10%',
+                    top: '20%',
+                    containLabel: false
+                },
+                xAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#8eb7f5'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#8eb7f5',
+                        fontSize: 12
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'rgba(142, 183, 245, 0.2)'
+                        }
+                    }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: sortedCompanies.map(item => item.name),
+                    axisLine: {
+                        lineStyle: {
+                            color: '#8eb7f5'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#8eb7f5',
+                        fontSize: 12,
+                        interval: 0,
+                        formatter: function(value) {
+                            // 如果公司名称太长，进行截断
+                            if (value.length > 6) {
+                                return value.substring(0, 6) + '...';
+                            }
+                            return value;
+                        }
+                    },
+                    axisTick: {
+                        show: false
+                    }
+                },
+                series: [
+                    {
+                        name: '问题数量',
+                        type: 'bar',
+                        data: sortedCompanies.map(item => item.count),
+                        itemStyle: {
+                            color: function(params) {
+                                const colors = ['#1a6fd6', '#21c6d8', '#4fc3f7', '#1a936f', '#ffe66d', '#ff6b6b', '#9b5de5', '#4ecdc4', '#f72585', '#7209b7'];
+                                return colors[params.dataIndex % colors.length];
+                            },
+                            borderRadius: [0, 4, 4, 0]
+                        },
+                        label: {
+                            show: true,
+                            position: 'right',
+                            color: '#fff',
+                            fontSize: 12,
+                            formatter: '{c} 条'
+                        },
+                        barWidth: '60%'
+                    }
+                ]
+            };
+            
+            companyChart.setOption(option, true);
+            
+            // 确保图表正确渲染
+            setTimeout(() => {
+                companyChart.resize();
+            }, 100);
+        }
+
+        // 关闭模态框
+        closeModal.addEventListener('click', function() {
+            modal.style.display = 'none';
+            // 关闭时销毁图表以释放资源
+            if (companyChart) {
+                companyChart.dispose();
+                companyChart = null;
+            }
+        });
+
+        // 点击模态框外部关闭
+        window.addEventListener('click', function(event) {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+                // 关闭时销毁图表以释放资源
+                if (companyChart) {
+                    companyChart.dispose();
+                    companyChart = null;
+                }
+            }
+        });
+
+        // 窗口大小变化时重绘公司图表
+        window.addEventListener('resize', function() {
+            if (companyChart && modal.style.display === 'flex') {
+                companyChart.resize();
+            }
+        });
+    </script>
+</body>
+</html>
